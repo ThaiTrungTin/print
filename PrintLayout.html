@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <base target="_top">
+    <!-- Thư viện JsBarcode để tạo mã vạch -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <!-- Thư viện Qrious để tạo mã QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+    <!-- Tailwind CSS để tạo kiểu dáng hiện đại -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- THAY ĐỔI: Thêm biểu tượng máy in cho tab trình duyệt -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🖨️</text></svg>">
+    <style>
+        /* CSS để loại bỏ header và footer khi in */
+        @page {
+            size: A4;
+            margin: 0;
+        }
+        /* Các kiểu dáng dành riêng cho việc in ấn */
+        @media print {
+            body { 
+                -webkit-print-color-adjust: exact; 
+                print-color-adjust: exact;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print { 
+                display: none; 
+            }
+            .a4-container {
+                box-shadow: none;
+                margin: 0;
+                border: none;
+                width: 100%;
+                min-height: 100%;
+                /* Thêm padding để nội dung không bị sát lề khi in */
+                padding: 1.25rem; 
+            }
+        }
+        /* Sử dụng font chữ chuyên nghiệp hơn */
+        body { 
+            font-family: 'Inter', 'Arial', sans-serif;
+            background-color: #f4f4f5; /* Nền xám nhạt cho trang */
+        }
+        .a4-container {
+            width: 210mm;
+            min-height: 290mm;
+            margin: 1rem auto;
+            padding: 1.5rem;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            background-color: white;
+            border: 1px solid #e5e7eb;
+        }
+    </style>
+    <!-- Tiêu đề động dựa trên loại đơn hàng -->
+    <title>
+        <? const loaiPhieu = details.mainInfo.loai; ?>
+        <? if (loaiPhieu === 'Nhập') { ?>Phiếu Nhập Kho
+        <? } else if (loaiPhieu === 'Xuất') { ?>Phiếu Xuất Kho
+        <? } else { ?>Phiếu Vận Đơn<? } ?>
+        - <?= details.mainInfo.ma_nx || 'N/A' ?>
+    </title>
+</head>
+<body>
+    <div class="a4-container">
+        <!-- Phần đầu trang: Thông tin công ty và Mã QR -->
+        <header class="flex justify-between items-start pb-4 border-b border-gray-200">
+            <div>
+                <img src="data:image/png;base64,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" alt="HelloSol Warehouse Logo" style="max-height: 50px;">
+                <p class="text-sm text-gray-500 mt-2">25 đường 66, Tân Phong, quận 7. TP.HCM</p>
+            </div>
+            <div class="text-right">
+                 <!-- Nơi hiển thị mã QR cho mã NX -->
+                 <canvas id="main-qr-code"></canvas>
+                 <p class="text-xs font-mono text-center mt-1"><?= details.mainInfo.ma_nx || 'N/A' ?></p>
+            </div>
+        </header>
+
+        <!-- Tiêu đề chính của phiếu -->
+        <section class="text-center my-8">
+             <h1 class="text-3xl font-bold uppercase text-gray-900">
+                <? if (loaiPhieu === 'Nhập') { ?>Phiếu Nhập Kho
+                <? } else if (loaiPhieu === 'Xuất') { ?>Phiếu Xuất Kho
+                <? } else { ?>Phiếu Vận Đơn<? } ?>
+            </h1>
+            <p class="text-sm text-gray-500 mt-2">Ngày in: <?= new Date().toLocaleString('vi-VN') ?></p>
+        </section>
+
+        <!-- Bảng chi tiết sản phẩm -->
+        <main>
+            <div class="overflow-x-auto border border-gray-200 rounded-md">
+                <table class="w-full text-sm">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="p-2 text-left font-semibold text-gray-600 w-[5%]">STT</th>
+                            <th class="p-2 text-left font-semibold text-gray-600 w-[20%]">Mã Vạch</th>
+                            <th class="p-2 text-left font-semibold text-gray-600 w-[55%]">Tên Sản Phẩm</th>
+                            <th class="p-2 text-left font-semibold text-gray-600 w-[8%]">Loại</th>
+                            <th class="p-2 text-right font-semibold text-gray-600 w-[12%]">Số Lượng</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        <? if (details.items && details.items.length > 0) { ?>
+                            <? for (var i = 0; i < details.items.length; i++) { var item = details.items[i]; ?>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="p-2 text-gray-500 text-center align-middle"><?= i + 1 ?></td>
+                                    <td class="p-2 align-middle">
+                                        <svg class="item-barcode" data-value="<?= item.ma_sp ?>"></svg>
+                                    </td>
+                                    <td class="p-2 align-middle">
+                                        <p class="font-medium text-gray-800"><?= item.ten_sp ?></p>
+                                        <p class="text-xs text-gray-500 font-mono"><?= item.ma_sp ?></p>
+                                    </td>
+                                    <td class="p-2 align-middle">
+                                      <? const loaiHangText = (item.loai_hang === 'Lỗi') ? 'Lỗi' : 'Thường'; ?>
+                                      <? const loaiHangClass = (item.loai_hang === 'Lỗi') ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'; ?>
+                                      <span class="px-2 py-0.5 text-xs font-medium rounded-full <?= loaiHangClass ?>">
+                                          <?= loaiHangText ?>
+                                      </span>
+                                    </td>
+                                    <td class="p-2 text-right font-bold text-gray-900 text-base align-middle"><?= item.slnx ?></td>
+                                </tr>
+                            <? } ?>
+                        <? } else { ?>
+                            <tr>
+                                <td colspan="5" class="p-6 text-center text-gray-500">Không có sản phẩm trong phiếu này.</td>
+                            </tr>
+                        <? } ?>
+                    </tbody>
+                    <? if (details.items && details.items.length > 0) { ?>
+                        <? const total = details.items.reduce((sum, item) => sum + item.slnx, 0); ?>
+                        <tfoot class="bg-gray-50">
+                            <tr>
+                                <th colspan="4" class="p-2 text-right font-semibold text-gray-600">TỔNG CỘNG:</th>
+                                <th class="p-2 text-right font-bold text-xl text-gray-900"><?= total ?></th>
+                            </tr>
+                        </tfoot>
+                    <? } ?>
+                </table>
+            </div>
+        </main>
+        
+        <!-- Nút in (không hiển thị khi in) -->
+        <div class="mt-8 text-center no-print">
+            <button onclick="window.print()" class="px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 transition">
+                In Phiếu
+            </button>
+        </div>
+    </div>
+    
+    <script>
+        window.addEventListener('load', function() {
+            try {
+                // Cấu hình cho mã vạch sản phẩm (nhỏ gọn hơn)
+                const itemBarcodeOptions = {
+                    format: "CODE128", height: 30, width: 1, displayValue: false, margin: 0
+                };
+
+                // Tạo mã QR chính cho phiếu
+                const mainQrValue = "<?= details.mainInfo.ma_nx || '' ?>";
+                if (mainQrValue) {
+                    new QRious({
+                        element: document.getElementById('main-qr-code'),
+                        value: mainQrValue,
+                        size: 80, // Giảm kích thước QR một chút
+                        level: 'H'
+                    });
+                }
+
+                // Tạo mã vạch cho từng sản phẩm
+                document.querySelectorAll('.item-barcode').forEach(function(element) {
+                    const value = element.getAttribute('data-value');
+                    if (value) {
+                        JsBarcode(element, value, itemBarcodeOptions);
+                    }
+                });
+                
+                // Tự động mở hộp thoại in sau khi render xong
+                setTimeout(function() {
+                   window.print();
+                }, 500);
+
+            } catch(e) {
+                console.error("Lỗi khi tạo mã vạch/QR:", e);
+                document.body.innerHTML = "<h1>Lỗi khi tạo mã. Vui lòng kiểm tra lại dữ liệu.</h1><p>" + e.message + "</p>";
+            }
+        });
+    </script>
+</body>
+</html>
+
